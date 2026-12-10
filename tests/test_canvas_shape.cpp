@@ -153,6 +153,34 @@ int main(int argc, char** argv) {
         std::printf("line up-right is the anti-diagonal: %s\n", ok ? "ok" : "FAIL");
         bad += !ok;
     }
+    // Oracle jobs/flip1: every preset shape dragged from any corner of the same box is pixel-identical to the down-right drag (no mirroring),
+    // so the canvas must draw lightning / right triangle / arrow from the normalised box whichever way they are dragged.
+    for (auto id : {shapes::Id::Lightning, shapes::Id::RightTriangle, shapes::Id::RightArrow}) {
+        bad += run(id, 1, {20, 15}, {140, 115}, Qt::LeftButton, red, blue, "flip1: down-right");
+        bad += run(id, 1, {140, 15}, {20, 115}, Qt::LeftButton, red, blue, "flip1: down-left");
+        bad += run(id, 1, {20, 115}, {140, 15}, Qt::LeftButton, red, blue, "flip1: up-right");
+        bad += run(id, 1, {140, 115}, {20, 15}, Qt::LeftButton, red, blue, "flip1: up-left");
+    }
+    {   // the same drags against the real captures (jobs/flip1: screenshot canvas origin (140,230), box (60,70)-(180,170) in picture pixels)
+        struct Cap { int slot; shapes::Id id; } caps[] = {{22, shapes::Id::Lightning}, {7, shapes::Id::RightTriangle}, {11, shapes::Id::RightArrow}};
+        struct Dir { const char* n; QPoint a, b; } dirs[] = {{"dl", {180, 70}, {60, 170}}, {"ur", {60, 170}, {180, 70}}, {"ul", {180, 170}, {60, 70}}};
+        for (auto cap : caps) for (auto d : dirs) {
+            const QImage shot = QImage(QString(ORACLE_DIR) + "/jobs/flip1/result/s" + QString::number(cap.slot) + "_" + d.n + ".png").convertToFormat(QImage::Format_RGB32);
+            if (shot.isNull()) { std::puts("flip1 capture absent: skipped"); continue; }
+            Document doc(768, 480);
+            doc.image().fill(Qt::white);
+            Canvas c(&doc);
+            c.setColors(qRgb(0, 0, 0), qRgb(255, 255, 255));
+            c.setShape(cap.id);
+            send(c, QEvent::MouseButtonPress, d.a, Qt::LeftButton, Qt::LeftButton);
+            send(c, QEvent::MouseMove, d.b, Qt::NoButton, Qt::LeftButton);
+            send(c, QEvent::MouseButtonRelease, d.b, Qt::LeftButton, Qt::NoButton);
+            int diff = 0;
+            for (int y = 60; y < 180; ++y) for (int x = 50; x < 190; ++x) diff += doc.image().pixel(x, y) != shot.pixel(140 + x, 230 + y);
+            std::printf("oracle flip1 slot %d %s: diff=%d\n", cap.slot, d.n, diff);
+            bad += diff > 40;  // lightning/arrow are exact at this size; allow the known small-shape slack
+        }
+    }
     bad += pencil_vs_oracle();
     bad += art_brush_on_canvas();
     bad += geometric_brushes_on_canvas();
