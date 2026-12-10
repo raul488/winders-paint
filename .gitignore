@@ -1,0 +1,10 @@
+# The repo holds only source (src, app, tests, extras/tools, CMakeLists.txt), the built executable and the README image.
+# Everything below stays on disk but is not tracked.
+docs/
+.claude/
+win7mspaint/
+# build output except the executable
+build/*
+!build/mspaint_native
+__pycache__/
+*.pyc
