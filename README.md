@@ -16,10 +16,6 @@ cmake --build build -j8
 
 A prebuilt `build/mspaint_native` is included in the repository.
 
-## Microsoft assets are not included
-
-The ribbon icons and art-brush strips are read at run time from your own copy of Windows 7's `mspaint.exe`. Put it at `win7mspaint/mspaint.exe` (in the working directory or a parent of the executable), or set `MSPAINT_EXE`. Without it the app still runs, but the ribbon icons and the textured art brushes are missing.
-
 ## Tests
 
 ```
