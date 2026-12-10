@@ -28,8 +28,9 @@ int run(shapes::Id id, int zoom, QPoint a, QPoint b, Qt::MouseButton btn, QRgb c
     send(c, QEvent::MouseButtonRelease, at(b), btn, Qt::NoButton);
     std::vector<uint32_t> ref(160 * 140, 0xFFFFFFFF);
     Surface s{ref.data(), 160, 140, 160};
-    shapes::draw_outline(s, id, std::min(a.x(), b.x()), std::min(a.y(), b.y()), std::max(a.x(), b.x()), std::max(a.y(), b.y()),
-                         0xFF000000 | (btn == Qt::LeftButton ? c1 : c2));
+    const uint32_t col = 0xFF000000 | (btn == Qt::LeftButton ? c1 : c2);
+    if (id == shapes::Id::Line) shapes::draw_outline(s, id, a.x(), a.y(), b.x(), b.y(), col);  // a line keeps its direction
+    else shapes::draw_outline(s, id, std::min(a.x(), b.x()), std::min(a.y(), b.y()), std::max(a.x(), b.x()), std::max(a.y(), b.y()), col);
     int diff = 0;
     for (int y = 0; y < 140; ++y)
         for (int x = 0; x < 160; ++x) diff += doc.image().pixel(x, y) != ref[size_t(y) * 160 + x];
@@ -135,6 +136,23 @@ int main(int argc, char** argv) {
     bad += run(shapes::Id::Diamond, 1, {20, 115}, {140, 15}, Qt::RightButton, red, blue, "diamond right button");
     bad += run(shapes::Id::Lightning, 3, {10, 8}, {50, 45}, Qt::LeftButton, red, blue, "lightning at 300%");
     bad += run(shapes::Id::Line, 2, {5, 5}, {70, 60}, Qt::LeftButton, red, blue, "line at 200%");
+    // Dragging past the press point flips the line to the other diagonal (smiley-face bug): all four directions, plus an anti-diagonal pixel check.
+    bad += run(shapes::Id::Line, 1, {100, 20}, {20, 100}, Qt::LeftButton, red, blue, "line dragged down-left");
+    bad += run(shapes::Id::Line, 1, {20, 100}, {100, 20}, Qt::LeftButton, red, blue, "line dragged up-right");
+    bad += run(shapes::Id::Line, 1, {100, 100}, {20, 20}, Qt::LeftButton, red, blue, "line dragged up-left");
+    {
+        Document doc(160, 140);
+        doc.image().fill(Qt::white);
+        Canvas c(&doc);
+        c.setColors(red, blue);
+        c.setShape(shapes::Id::Line);
+        send(c, QEvent::MouseButtonPress, {20, 100}, Qt::LeftButton, Qt::LeftButton);
+        send(c, QEvent::MouseMove, {100, 20}, Qt::NoButton, Qt::LeftButton);
+        send(c, QEvent::MouseButtonRelease, {100, 20}, Qt::LeftButton, Qt::NoButton);
+        const bool ok = doc.image().pixel(60, 60) == red && doc.image().pixel(20, 100) == red && doc.image().pixel(100, 20) == red && doc.image().pixel(60, 40) == qRgb(255, 255, 255);
+        std::printf("line up-right is the anti-diagonal: %s\n", ok ? "ok" : "FAIL");
+        bad += !ok;
+    }
     bad += pencil_vs_oracle();
     bad += art_brush_on_canvas();
     bad += geometric_brushes_on_canvas();

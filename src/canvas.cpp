@@ -310,7 +310,9 @@ void Canvas::previewShape(QPoint to, bool shift) {
     const int x0 = std::min(origin_.x(), to.x()), x1 = std::max(origin_.x(), to.x());
     const int y0 = std::min(origin_.y(), to.y()), y1 = std::max(origin_.y(), to.y());
     if (fill_) shapes::fill_shape(surface_of(im), shape_, x0, y0, x1, y1, color2_);
-    if (outline_) shapes::draw_outline(surface_of(im), shape_, x0, y0, x1, y1, color_, penWidth_);
+    // A line has a direction (it runs from the press point to the pointer); every other shape only needs its normalised box.
+    if (outline_ && shape_ == shapes::Id::Line) shapes::draw_outline(surface_of(im), shape_, origin_.x(), origin_.y(), to.x(), to.y(), color_, penWidth_);
+    else if (outline_) shapes::draw_outline(surface_of(im), shape_, x0, y0, x1, y1, color_, penWidth_);
     update();
 }
 

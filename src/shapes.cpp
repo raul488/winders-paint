@@ -292,9 +292,10 @@ void draw_outline(const Surface& s, Id id, int x0, int y0, int x1, int y1, uint3
     if (id == Id::OvalCallout) { draw_template(s, kOvalCallout, std::size(kOvalCallout), x0, y0, x1, y1, color); return; }
     if (id == Id::Heart) { draw_template(s, kHeart, std::size(kHeart), x0, y0, x1, y1, color); return; }
     if (id == Id::RoundedRect) { draw_polyline(s, rounded_rect_for_box(x0, y0, x1, y1), color); return; }
+    if (id == Id::Line) { draw_gdi_line(s, x0, y0, x1, y1, color); return; }  // endpoints as given: either diagonal
     const Shape& sh = kShapes[int(id)];
     const int w = x1 - x0, h = y1 - y0, n = sh.n, edges = sh.closed ? n : n - 1;
-    if (id == Id::Line || (w >= kExactMinSide && h >= kExactMinSide)) {
+    if (w >= kExactMinSide && h >= kExactMinSide) {
         auto v = vertices(id, x0, y0, x1, y1);
         for (int i = 0; i < edges; ++i) draw_gdi_line(s, v[i].x, v[i].y, v[(i + 1) % n].x, v[(i + 1) % n].y, color);
         return;
