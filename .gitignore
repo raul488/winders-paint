@@ -2,7 +2,6 @@
 # Everything below stays on disk but is not tracked.
 docs/
 .claude/
-win7mspaint/
 # build output except the executable
 build/*
 !build/mspaint_native
